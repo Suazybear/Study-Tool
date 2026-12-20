@@ -38,6 +38,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body { background: radial-gradient(120% 70% at 12% 0%, var(--glow), transparent 60%) fixed, var(--page); color: var(--text); font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
 .wrap { max-width: 1400px; margin: 0 auto; padding: 20px 16px 64px; }
@@ -117,7 +118,7 @@ td.cell .add:hover { background: color-mix(in srgb, var(--c) 22%, var(--surface)
 .entry .chk:hover { border-color: var(--text); background: transparent; }
 .entry.done .chk { background: var(--text-2); border-color: var(--text-2); }
 .entry.done .chk::after { content: ""; width: 6px; height: 3px; border: solid var(--surface); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg) translate(1px,-1px); }
-.entry .txt { min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.entry .txt { min-width: 0; overflow-wrap: break-word; word-break: normal; cursor: pointer; }
 .entry.done .txt { text-decoration: line-through; color: var(--text-2); }
 .tag { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-right: 4px; font-style: italic; }
 .tag.due { color: var(--due); }
@@ -131,6 +132,38 @@ td.cell .add:hover { background: color-mix(in srgb, var(--c) 22%, var(--surface)
 .types { display: flex; gap: 3px; flex-wrap: wrap; }
 .types button { font-size: 10.5px; padding: 2px 6px; border-radius: 6px; font-weight: 600; letter-spacing: .03em; }
 .types button.on { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+
+/* View toggle */
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 2px; margin-right: 4px; }
+.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 8px; color: var(--text-2); font-weight: 500; }
+.seg button:hover { background: transparent; color: var(--text); }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+/* Month view */
+table.month { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; table-layout: fixed; }
+table.month col.wk { width: 46px; }
+table.month th.day { background: var(--head); color: var(--head-ink); font-size: 11px; letter-spacing: .12em; font-weight: 600; padding: 8px; opacity: 1; border-left: 1px solid rgba(255,255,255,0.08); }
+table.month th.corner { background: var(--head); }
+td.wkno { border-top: 1px solid var(--line); text-align: center; vertical-align: top; padding: 8px 2px; background: var(--surface-2); }
+td.wkno button { font-size: 11px; font-weight: 700; color: var(--text-2); padding: 3px 5px; border: 0; background: transparent; line-height: 1.15; flex-direction: column; gap: 0; }
+td.wkno button:hover { color: var(--accent); background: var(--accent-soft); }
+td.wkno small { display: block; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-top: 2px; max-width: 42px; overflow: hidden; text-overflow: ellipsis; }
+td.mday { border-top: 1px solid var(--line); border-left: 1px solid var(--line); vertical-align: top; padding: 5px 5px 8px; height: 118px; cursor: pointer; position: relative; }
+td.mday:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+td.mday.out { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+td.mday.out .num { opacity: .45; }
+td.mday.drop { outline: 2px dashed var(--accent); outline-offset: -3px; }
+td.mday .num { font-size: 12.5px; font-weight: 600; color: var(--text-2); display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 99px; margin-bottom: 2px; }
+td.mday.today .num { background: var(--today); color: #fff; }
+.entry.m { font-size: 12px; padding: 3px 5px; margin-bottom: 2px; background: color-mix(in srgb, var(--c) 18%, var(--surface)); border-left: 3px solid var(--c); border-radius: 5px; }
+.entry.m:hover { background: color-mix(in srgb, var(--c) 28%, var(--surface)); }
+.entry.m .chk { width: 13px; height: 13px; }
+.entry.m { align-items: center; }
+.entry.m .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.entry.m .cname, .entry.m .tag { display: none; }
+.entry.m.t-exam .txt { color: var(--exam); }
+.entry.m.t-project .txt { color: var(--project); }
+.entry.m.done .txt { color: var(--text-2); }
 
 /* Lower cards */
 .lower { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
@@ -194,14 +227,20 @@ dialog h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; c
     </div>
     <div class="nav">
       <span class="progress" id="progress"></span>
-      <button class="icon" id="prevBtn" title="Previous week (←)" aria-label="Previous week"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <button id="todayBtn" title="Jump to this week (T)">This week</button>
-      <button class="icon" id="nextBtn" title="Next week (→)" aria-label="Next week"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+      <div class="seg" role="group" aria-label="View">
+        <button id="weekMode" title="Week view (W)">Week</button>
+        <button id="monthMode" title="Month view (M)">Month</button>
+      </div>
+      <button class="icon" id="prevBtn" title="Previous (←)" aria-label="Previous"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button id="todayBtn" title="Jump to today (T)">This week</button>
+      <button class="icon" id="nextBtn" title="Next (→)" aria-label="Next"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button class="primary" id="addBtn" title="Add an assignment, exam, project or task on any date (N)"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
     </div>
   </section>
 
   <div class="card grid-card">
-    <div class="grid-scroll"><table class="week" id="grid"></table></div>
+    <div class="grid-scroll" id="weekWrap"><table class="week" id="grid"></table></div>
+    <div class="grid-scroll" id="monthWrap" hidden><table class="month" id="monthGrid"></table></div>
   </div>
 
   <div class="lower">
@@ -226,17 +265,17 @@ dialog h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; c
 <!-- Entry editor -->
 <dialog id="entryDlg">
   <form method="dialog" id="entryForm">
-    <h2>Edit entry</h2>
+    <h2 id="eTitle">Edit entry</h2>
     <label class="field">What<input type="text" id="eText" maxlength="200" required></label>
     <div class="row3">
       <label class="field">Type<select id="eType"></select></label>
       <label class="field">Class<select id="eClass"></select></label>
       <label class="field">Date<input type="date" id="eDate" required></label>
     </div>
-    <label class="field" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" id="eDone" style="accent-color:var(--accent)"> Done</label>
+    <label class="field" id="eDoneRow" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" id="eDone" style="accent-color:var(--accent)"> Done</label>
     <div class="actions">
       <button type="button" class="ghost danger" id="eDelete">Delete</button>
-      <div class="r"><button type="button" id="eCancel">Cancel</button><button class="primary" value="save">Save</button></div>
+      <div class="r"><button type="button" id="eCancel">Cancel</button><button id="eAnother" value="another">Save &amp; add another</button><button class="primary" value="save">Save</button></div>
     </div>
   </form>
 </dialog>
@@ -262,7 +301,7 @@ dialog h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; c
       <input type="file" id="importFile" accept="application/json,.json" hidden>
       <button type="button" class="ghost danger" id="resetBtn">Start over</button>
     </div>
-    <div class="kbd">Shortcuts: <kbd>←</kbd> <kbd>→</kbd> change week · <kbd>T</kbd> this week · <kbd>Enter</kbd> add entry · <kbd>Esc</kbd> close</div>
+    <div class="kbd">Shortcuts: <kbd>←</kbd> <kbd>→</kbd> previous/next · <kbd>T</kbd> today · <kbd>W</kbd> week · <kbd>M</kbd> month · <kbd>N</kbd> add · <kbd>Esc</kbd> close</div>
     <div class="actions">
       <span></span>
       <div class="r"><button type="button" id="sCancel">Cancel</button><button class="primary" value="save">Save</button></div>
@@ -295,6 +334,8 @@ const sundayOf = d => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate(
 const daysBetween = (a, b) => Math.round((b - a) / 864e5);
 const longDate = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const todayISO = () => iso(new Date());
+const monthStart = d => iso(new Date(d.getFullYear(), d.getMonth(), 1));
+const monthName = d => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---------- state ----------
@@ -324,6 +365,8 @@ function sampleState() {
       { id: uid(), text: 'Return library books', done: true },
     ],
     view: '2026-12-06',
+    mode: 'week',
+    month: '2026-12-01',
   };
 }
 
@@ -335,6 +378,8 @@ function load() {
       if (s && s.quarter && Array.isArray(s.classes)) {
         s.entries ||= []; s.weekLabels ||= {}; s.todos ||= [];
         s.view = iso(sundayOf(new Date()));
+        s.month = monthStart(new Date());
+        if (s.mode !== 'month') s.mode = 'week';
         return s;
       }
     }
@@ -382,13 +427,94 @@ function weekInfo(sundayISO) {
 let composer = null; // { date, classId, type }
 
 function render() {
-  renderBanner();
-  renderGrid();
+  const month = state.mode === 'month';
+  $('weekMode').classList.toggle('on', !month);
+  $('monthMode').classList.toggle('on', month);
+  $('weekWrap').hidden = month;
+  $('monthWrap').hidden = !month;
+  if (month) { renderMonthBanner(); renderMonth(); }
+  else { renderBanner(); renderGrid(); }
   renderTodos();
   renderUpcoming();
 }
 
+function setProgress(list) {
+  const done = list.filter(e => e.done).length;
+  $('progress').replaceChildren(
+    list.length ? `${done} of ${list.length} done` : 'Nothing planned yet',
+    list.length ? h('span', { class: 'bar' }, h('i', { style: `width:${(done / list.length) * 100}%` })) : ''
+  );
+}
+
+function renderMonthBanner() {
+  const first = parse(state.month);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  $('quarterName').textContent = state.quarter.name || 'Quarter';
+  $('weekTitle').textContent = monthName(first);
+  $('weekLabel').hidden = true;
+  const a = weekInfo(iso(sundayOf(first))).n, b = weekInfo(iso(sundayOf(last))).n;
+  const lo = Math.max(1, a), hi = Math.min(state.quarter.weeks, b);
+  $('weekStart').replaceChildren(lo <= hi ? h('span', {}, 'Weeks ', h('b', {}, lo === hi ? `${lo}` : `${lo}–${hi}`), ' of the quarter · click a week number to open it')
+    : 'Outside the quarter');
+  setProgress(state.entries.filter(e => e.date >= iso(first) && e.date <= iso(last) && classById(e.classId)));
+  $('todayBtn').textContent = 'This month';
+  $('todayBtn').disabled = state.month === monthStart(new Date());
+}
+
+function renderMonth() {
+  const first = parse(state.month);
+  const mo = first.getMonth();
+  const today = todayISO();
+  let d = sundayOf(first);
+  const table = $('monthGrid');
+  table.replaceChildren(
+    h('colgroup', {}, h('col', { class: 'wk' }), DAYS.map(() => h('col'))),
+    h('thead', {}, h('tr', {}, h('th', { class: 'corner' }), DAYS.map(n => h('th', { class: 'day' }, n))))
+  );
+  const body = h('tbody');
+  do {
+    const sun = iso(d);
+    const info = weekInfo(sun);
+    const inQ = info.n >= 1 && info.n <= state.quarter.weeks;
+    const tr = h('tr', {}, h('td', { class: 'wkno' },
+      h('button', { title: `Open week of ${longDate(d)}`, onclick: () => { state.view = sun; state.mode = 'week'; composer = null; save(); render(); } },
+        inQ ? `Wk ${info.n}` : '—',
+        state.weekLabels[sun] ? h('small', {}, state.weekLabels[sun]) : '')));
+    for (let i = 0; i < 7; i++) {
+      const day = iso(d);
+      const td = h('td', { class: 'mday' + (d.getMonth() !== mo ? ' out' : '') + (day === today ? ' today' : ''), title: 'Click to add' },
+        h('div', { class: 'num' }, d.getDate()));
+      const list = state.entries.filter(e => e.date === day && classById(e.classId))
+        .sort((x, y) => state.classes.indexOf(classById(x.classId)) - state.classes.indexOf(classById(y.classId)));
+      list.forEach(e => td.append(renderEntry(e, true)));
+      td.addEventListener('click', ev => { if (ev.target === td || ev.target.classList.contains('num')) openNew(day); });
+      addDrop(td, day, null);
+      tr.append(td);
+      d = addDays(d, 1);
+    }
+    body.append(tr);
+  } while (d.getMonth() === mo);
+  table.append(body);
+}
+
+function addDrop(td, date, classId) {
+  td.addEventListener('dragover', ev => { ev.preventDefault(); td.classList.add('drop'); });
+  td.addEventListener('dragleave', () => td.classList.remove('drop'));
+  td.addEventListener('drop', ev => {
+    ev.preventDefault(); td.classList.remove('drop');
+    const id = ev.dataTransfer.getData('text/plain');
+    const i = state.entries.findIndex(e => e.id === id);
+    if (i < 0) return;
+    const [e] = state.entries.splice(i, 1);
+    e.date = date; if (classId) e.classId = classId;
+    state.entries.push(e);
+    commit();
+  });
+}
+
 function renderBanner() {
+  $('weekLabel').hidden = false;
+  $('todayBtn').textContent = 'This week';
   const sun = parse(state.view);
   const info = weekInfo(state.view);
   $('quarterName').textContent = state.quarter.name || 'Quarter';
@@ -396,12 +522,7 @@ function renderBanner() {
   if (document.activeElement !== $('weekLabel')) $('weekLabel').value = state.weekLabels[state.view] || '';
   $('weekStart').replaceChildren('Week of ', h('b', {}, `Sunday, ${longDate(sun)}`));
   const end = iso(addDays(sun, 6));
-  const wk = state.entries.filter(e => e.date >= state.view && e.date <= end && classById(e.classId));
-  const done = wk.filter(e => e.done).length;
-  $('progress').replaceChildren(
-    wk.length ? `${done} of ${wk.length} done` : 'Nothing planned yet',
-    wk.length ? h('span', { class: 'bar' }, h('i', { style: `width:${(done / wk.length) * 100}%` })) : ''
-  );
+  setProgress(state.entries.filter(e => e.date >= state.view && e.date <= end && classById(e.classId)));
   $('todayBtn').disabled = state.view === iso(sundayOf(new Date()));
 }
 
@@ -449,29 +570,22 @@ function renderCell(c, date, isToday) {
   else td.append(h('button', { class: 'add', onclick: ev => { ev.stopPropagation(); openComposer(date, c.id); } }, '+ Add'));
 
   td.addEventListener('click', ev => { if (ev.target === td) openComposer(date, c.id); });
-  td.addEventListener('dragover', ev => { ev.preventDefault(); td.classList.add('drop'); });
-  td.addEventListener('dragleave', () => td.classList.remove('drop'));
-  td.addEventListener('drop', ev => {
-    ev.preventDefault(); td.classList.remove('drop');
-    const id = ev.dataTransfer.getData('text/plain');
-    const i = state.entries.findIndex(e => e.id === id);
-    if (i < 0) return;
-    const [e] = state.entries.splice(i, 1);
-    e.date = date; e.classId = c.id;
-    state.entries.push(e);
-    commit();
-  });
+  addDrop(td, date, c.id);
   return td;
 }
 
-function renderEntry(e) {
+function renderEntry(e, month = false) {
   const t = typeOf(e.type);
-  const el = h('div', { class: `entry t-${t.id}` + (e.done ? ' done' : ''), draggable: 'true', title: 'Drag to move · click to edit' },
+  const c = classById(e.classId);
+  const el = h('div', { class: `entry t-${t.id}` + (e.done ? ' done' : '') + (month ? ' m' : ''), draggable: 'true',
+      style: month ? `--c:${c.color}` : null, title: (month ? `${c.name} · ${t.label}: ${e.text}\n` : '') + 'Drag to move · click to edit' },
     h('button', { class: 'chk', 'aria-label': e.done ? 'Mark not done' : 'Mark done',
       onclick: ev => { ev.stopPropagation(); e.done = !e.done; commit(); } }),
     h('span', { class: 'txt', onclick: ev => { ev.stopPropagation(); openEntry(e.id); } },
+      month ? h('span', { class: 'cname' }, c.name) : '',
       t.tag ? h('span', { class: `tag ${t.id}` }, t.tag + ':') : '', e.text)
   );
+  if (month) el.addEventListener('click', ev => ev.stopPropagation());
   el.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging'); });
   el.addEventListener('dragend', () => el.classList.remove('dragging'));
   return el;
@@ -541,7 +655,7 @@ function renderUpcoming() {
     const c = classById(e.classId);
     const days = daysBetween(parse(today), parse(e.date));
     const when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : parse(e.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    ul.append(h('li', { style: `--c:${c.color};cursor:pointer`, onclick: () => { state.view = iso(sundayOf(parse(e.date))); render(); } },
+    ul.append(h('li', { style: `--c:${c.color};cursor:pointer`, onclick: () => openEntry(e.id) },
       h('span', { class: 'dot' }),
       h('span', { class: 'grow' }, h('span', { class: `tag ${e.type}` }, typeOf(e.type).tag + ':'), e.text,
         h('span', { style: 'color:var(--text-2)' }, ` · ${c.name}`)),
@@ -551,11 +665,10 @@ function renderUpcoming() {
 }
 
 // ---------- entry dialog ----------
-let editingId = null;
-function openEntry(id) {
-  const e = state.entries.find(x => x.id === id);
-  if (!e) return;
-  editingId = id;
+let editingId = null;          // null = adding a new entry
+let lastNew = { type: 'due', classId: null };
+function fillDialog(e, isNew) {
+  $('eTitle').textContent = isNew ? 'Add to plan' : 'Edit entry';
   $('eText').value = e.text;
   $('eType').replaceChildren(...TYPES.map(t => h('option', { value: t.id }, t.label)));
   $('eType').value = e.type;
@@ -563,15 +676,49 @@ function openEntry(id) {
   $('eClass').value = e.classId;
   $('eDate').value = e.date;
   $('eDone').checked = e.done;
-  $('entryDlg').showModal();
+  $('eDoneRow').hidden = isNew;
+  $('eDelete').hidden = isNew;
+  $('eAnother').hidden = !isNew;
+  composer = null;
+  if (!$('entryDlg').open) $('entryDlg').showModal();
   $('eText').select();
 }
+function openEntry(id) {
+  const e = state.entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  fillDialog(e, false);
+}
+function defaultDate() {
+  const today = todayISO();
+  if (state.mode === 'month') return today.slice(0, 7) === state.month.slice(0, 7) ? today : state.month;
+  const end = iso(addDays(parse(state.view), 6));
+  return today >= state.view && today <= end ? today : iso(addDays(parse(state.view), 1));
+}
+function openNew(date) {
+  if (!state.classes.length) { openSettings(); return; }
+  editingId = null;
+  const classId = classById(lastNew.classId) ? lastNew.classId : state.classes[0].id;
+  fillDialog({ text: '', type: lastNew.type, classId, date: date || defaultDate(), done: false }, true);
+}
 $('entryForm').addEventListener('submit', ev => {
-  const e = state.entries.find(x => x.id === editingId);
-  if (!e || ev.submitter?.value !== 'save') return;
-  Object.assign(e, { text: $('eText').value.trim() || e.text, type: $('eType').value, classId: $('eClass').value, date: $('eDate').value || e.date, done: $('eDone').checked });
+  const action = ev.submitter?.value;
+  if (action !== 'save' && action !== 'another') return;
+  const text = $('eText').value.trim();
+  const vals = { type: $('eType').value, classId: $('eClass').value, date: $('eDate').value };
+  if (editingId === null) {
+    if (!text || !vals.date) { ev.preventDefault(); $('eText').focus(); return; }
+    state.entries.push({ id: uid(), text, ...vals, done: false });
+    lastNew = { type: vals.type, classId: vals.classId };
+    if (action === 'another') { ev.preventDefault(); $('eText').value = ''; $('eText').focus(); }
+  } else {
+    const e = state.entries.find(x => x.id === editingId);
+    if (!e) return;
+    Object.assign(e, { text: text || e.text, ...vals, date: vals.date || e.date, done: $('eDone').checked });
+  }
   commit();
 });
+$('addBtn').onclick = () => openNew();
 $('eCancel').onclick = () => $('entryDlg').close();
 $('eDelete').onclick = () => {
   state.entries = state.entries.filter(x => x.id !== editingId);
@@ -638,7 +785,7 @@ $('importFile').onchange = async ev => {
     const s = JSON.parse(await f.text());
     if (!s.quarter || !Array.isArray(s.classes)) throw new Error();
     if (!confirm('Replace everything here with this backup?')) return;
-    state = { entries: [], weekLabels: {}, todos: [], ...s, view: iso(sundayOf(new Date())) };
+    state = { entries: [], weekLabels: {}, todos: [], ...s, view: iso(sundayOf(new Date())), mode: 'week', month: monthStart(new Date()) };
     $('setDlg').close(); commit();
   } catch (_) { alert("That file doesn't look like a Study plan backup."); }
   ev.target.value = '';
@@ -646,17 +793,35 @@ $('importFile').onchange = async ev => {
 $('resetBtn').onclick = () => {
   if (!confirm('Delete all classes, entries and to-dos and start with a blank plan?')) return;
   const start = iso(new Date());
-  state = { quarter: { name: '', start, weeks: 10 }, classes: [], entries: [], weekLabels: {}, todos: [], view: iso(sundayOf(new Date())) };
+  state = { quarter: { name: '', start, weeks: 10 }, classes: [], entries: [], weekLabels: {}, todos: [], view: iso(sundayOf(new Date())), mode: 'week', month: monthStart(new Date()) };
   draft = []; renderClassRows();
   $('sName').value = ''; $('sStart').value = start; $('sWeeks').value = 10;
   save(); render();
 };
 
 // ---------- week nav, label, todos ----------
-const go = n => { state.view = iso(addDays(parse(state.view), 7 * n)); composer = null; render(); };
+const go = n => {
+  composer = null;
+  if (state.mode === 'month') { const m = parse(state.month); state.month = iso(new Date(m.getFullYear(), m.getMonth() + n, 1)); }
+  else state.view = iso(addDays(parse(state.view), 7 * n));
+  render();
+};
+function setMode(mode) {
+  if (mode === state.mode) return;
+  composer = null;
+  if (mode === 'month') state.month = monthStart(addDays(parse(state.view), 3));
+  else {
+    const today = new Date();
+    state.view = monthStart(today) === state.month ? iso(sundayOf(today)) : iso(sundayOf(parse(state.month)));
+  }
+  state.mode = mode;
+  save(); render();
+}
+$('weekMode').onclick = () => setMode('week');
+$('monthMode').onclick = () => setMode('month');
 $('prevBtn').onclick = () => go(-1);
 $('nextBtn').onclick = () => go(1);
-$('todayBtn').onclick = () => { state.view = iso(sundayOf(new Date())); composer = null; render(); };
+$('todayBtn').onclick = () => { state.view = iso(sundayOf(new Date())); state.month = monthStart(new Date()); composer = null; render(); };
 $('weekLabel').addEventListener('input', ev => {
   const v = ev.target.value.trim();
   if (v) state.weekLabels[state.view] = v; else delete state.weekLabels[state.view];
@@ -678,6 +843,9 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'ArrowLeft') go(-1);
   else if (ev.key === 'ArrowRight') go(1);
   else if (ev.key === 't' || ev.key === 'T') $('todayBtn').click();
+  else if (ev.key === 'w' || ev.key === 'W') setMode('week');
+  else if (ev.key === 'm' || ev.key === 'M') setMode('month');
+  else if (ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); openNew(); }
 });
 
 // ---------- theme ----------
